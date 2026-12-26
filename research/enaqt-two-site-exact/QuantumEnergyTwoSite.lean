@@ -240,8 +240,7 @@ theorem integrated_source_loss_zero {β κ J l d P Q U V : ℝ}
   have hq : β * Q = 1 := h.target.trans hs
   have hQ : Q = 1 / β :=
     (eq_div_iff (ne_of_gt hb)).2 (by simpa [mul_comm] using hq)
-  rw [hQ]
-  simp [mul_div_assoc]
+  rw [hQ, ← mul_div_assoc, mul_one]
 
 /-- For a strictly interior optimum, an explicit higher decay has the same
 capture as baseline, while the optimum strictly beats both. -/
