@@ -1,0 +1,53 @@
+name: Exact two-site transport certificate
+on:
+  pull_request:
+    paths:
+      - 'research/enaqt-two-site-exact/**'
+      - '.github/workflows/enaqt-two-site-exact.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: research/enaqt-two-site-exact
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact checkout and source scan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          sha256sum QuantumEnergyTwoSite.lean Audit.lean lake-manifest.json
+          if grep -nE '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe)\b' *.lean; then exit 1; fi
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Pinned dependency cache and build
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 56a005855ea17e0b0958f73ec801ae140b0a1679
+          lake build QuantumEnergyTwoSite
+      - name: Warning-fatal source, targeted kernel replay and axiom audits
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true QuantumEnergyTwoSite.lean
+          lake env lean -DwarningAsError=true Audit.lean | tee "$RUNNER_TEMP/two-site-audit.log"
+          lake env leanchecker QuantumEnergyTwoSite
+          python3 - "$RUNNER_TEMP/two-site-audit.log" <<'PY'
+          import re,sys
+          s=open(sys.argv[1]).read()
+          names=["conductance_pos","capture_den_pos","integrated_flow","integrated_population_formula","integrated_sink_formula","capture_strict","conductance_equal_iff","capture_equal_iff","conductance_strict_optimum","capture_optimum_iff","bestDephasing_nonneg","bestDephasing_add","dephasing_optimum_iff","source_loss_zero_plateau","resonance_boundary","zero_coupling_capture","interior_control","integrated_source_loss_zero","goldilocks_exact"]
+          for n in names:
+              p=re.search(r"'TwoSiteTransport\."+n+r"' (?:depends on axioms: \[([^]]*)\]|does not depend on any axioms)",s)
+              assert p,n
+              assert set(x.strip() for x in (p.group(1) or '').split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}, (n,p.group(1))
+          print('PASS: all nineteen named theorem axiom audits')
+          PY
+      - name: Fresh full import-closure kernel replay
+        run: lake env leanchecker --fresh QuantumEnergyTwoSite

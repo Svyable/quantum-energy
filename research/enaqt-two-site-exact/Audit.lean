@@ -1,0 +1,23 @@
+module
+
+import QuantumEnergyTwoSite
+
+#print axioms TwoSiteTransport.conductance_pos
+#print axioms TwoSiteTransport.capture_den_pos
+#print axioms TwoSiteTransport.integrated_flow
+#print axioms TwoSiteTransport.integrated_population_formula
+#print axioms TwoSiteTransport.integrated_sink_formula
+#print axioms TwoSiteTransport.capture_strict
+#print axioms TwoSiteTransport.conductance_equal_iff
+#print axioms TwoSiteTransport.capture_equal_iff
+#print axioms TwoSiteTransport.conductance_strict_optimum
+#print axioms TwoSiteTransport.capture_optimum_iff
+#print axioms TwoSiteTransport.bestDephasing_nonneg
+#print axioms TwoSiteTransport.bestDephasing_add
+#print axioms TwoSiteTransport.dephasing_optimum_iff
+#print axioms TwoSiteTransport.source_loss_zero_plateau
+#print axioms TwoSiteTransport.resonance_boundary
+#print axioms TwoSiteTransport.zero_coupling_capture
+#print axioms TwoSiteTransport.interior_control
+#print axioms TwoSiteTransport.integrated_source_loss_zero
+#print axioms TwoSiteTransport.goldilocks_exact
