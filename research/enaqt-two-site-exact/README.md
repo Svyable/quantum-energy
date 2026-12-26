@@ -31,9 +31,13 @@ Their algebraic consequence is certified by the Lean target, not merely by simul
 - Q = w/[αβ+(α+β)w]
 - η_sink = κQ = κw/[αβ+(α+β)w].
 
-Positive α, β, κ and nonzero J make capture strictly monotone in w. For every l≥l₀>0 the unique maximizer is max(l₀,|d|). With l₀=(α+β)/2 this gives γ*=max(0,|d|−l₀): interior only at detuning above the lifetime-induced linewidth. The entire value-level set is also identified: two positive l-values have equal flow/capture exactly if equal or their product is d². This is an exact inversion symmetry, not an independence assumption.
+Positive α, β, κ and nonzero J make capture strictly monotone in w. For every l≥l₀>0 the unique maximizer is max(l₀,|d|). With l₀=(α+β)/2 this gives γ*=max(0,|d|−l₀): interior only at detuning above the lifetime-induced linewidth. The entire value-level set is also identified: two positive l-values have equal flow/capture exactly if equal or their product is d². This is an exact inversion symmetry, not an independence assumption. For any strictly interior optimum l₀<|d|, the explicit high decay d²/l₀ stays above |d|, reproduces baseline capture and is strictly worse than the optimum.
 
 Controls: if α=0 the capture is κ/β for every w>0; if d=0 the optimal extra dephasing is zero; if J=0 the model capture expression is zero. For α=1,β=2,κ=1,J=1,d=3, the synthetic exact values at γ=0, 3/2, and 9/2 are 2/21, 1/9, and 2/21. These are not device data.
+
+## Prior art and scope
+
+The linewidth/detuning mechanism is classical: Cao and Silbey, *Optimization of Exciton Trapping in Energy Transfer Processes* (2009), [DOI](https://doi.org/10.1021/jp9032589), Section IV.A Eq. (4), derive the two-site inverse-flow waiting-time term and detuning-matched optimum for trapping time. Zhang, Celardo, Borgonovi and Kaplan, *Opening-Assisted Coherent Transport in the Deep Classical Regime* (2017), [DOI](https://doi.org/10.1103/PhysRevE.95.022122), Eq. (31), likewise describe the linewidth match. Neither is a claim of novelty for the present algebra. The positive source loss assumption here is indispensable for strict sink-yield optimality, whereas minimization of trapping time in a lossless-source model is a different objective.
 
 ## Replay
 

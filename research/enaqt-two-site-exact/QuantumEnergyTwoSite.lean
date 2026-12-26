@@ -1,4 +1,8 @@
-import Mathlib
+module
+
+public import Mathlib
+
+@[expose] public section
 
 /-!
 A finite algebra certificate for the integrated balance equations of a lossy
@@ -9,10 +13,10 @@ claim about the corresponding time-dependent differential equation.
 namespace TwoSiteTransport
 
 /-- Effective integrated flow for coupling J, total coherence decay l and detuning d. -/
-def conductance (J l d : ℝ) : ℝ := 2 * J ^ 2 * l / (l ^ 2 + d ^ 2)
+noncomputable def conductance (J l d : ℝ) : ℝ := 2 * J ^ 2 * l / (l ^ 2 + d ^ 2)
 
 /-- Integrated sink capture, with source loss α, target total loss β and trap rate κ. -/
-def capture (α β κ w : ℝ) : ℝ := κ * w / (α * β + (α + β) * w)
+noncomputable def capture (α β κ w : ℝ) : ℝ := κ * w / (α * β + (α + β) * w)
 
 /-- The four balances obtained by integrating the two populations and two
 coherence components, assuming initial source population one, all other
@@ -44,9 +48,13 @@ theorem integrated_flow {α β J l d P Q U V : ℝ}
   have hden : 0 < l ^ 2 + d ^ 2 := by positivity
   have hc : (l ^ 2 + d ^ 2) * V = l * J * (P - Q) := by
     linear_combination l * h.imagCoherence - d * h.realCoherence
-  unfold conductance
-  field_simp [ne_of_gt hden]
-  linear_combination 2 * J * hc
+  have hmul : (2 * J * V) * (l ^ 2 + d ^ 2) =
+      (2 * J ^ 2 * l) * (P - Q) := by linear_combination 2 * J * hc
+  calc
+    2 * J * V = ((2 * J * V) * (l ^ 2 + d ^ 2)) / (l ^ 2 + d ^ 2) :=
+      (eq_div_iff (ne_of_gt hden)).2 rfl
+    _ = ((2 * J ^ 2 * l) * (P - Q)) / (l ^ 2 + d ^ 2) := by rw [hmul]
+    _ = conductance J l d * (P - Q) := by rw [conductance, div_mul_eq_mul_div]
 
 /-- The sink population integral is uniquely determined by the balances.
 No sign hypothesis on the integrated variables is needed. -/
@@ -135,7 +143,7 @@ theorem capture_equal_iff {α β κ J d x y : ℝ}
     rw [h]
 
 /-- The constrained optimal total coherence decay. -/
-def bestDecay (l₀ d : ℝ) : ℝ := max l₀ |d|
+noncomputable def bestDecay (l₀ d : ℝ) : ℝ := max l₀ |d|
 
 /-- Strict maximality for every other admissible total decay. Proof uses
 only the exact factorizations of the cross-multiplied rational expression. -/
@@ -194,7 +202,7 @@ theorem capture_optimum_iff {α β κ J l₀ d l : ℝ}
     exact le_rfl
 
 /-- The dephasing increment achieving the optimal total decay. -/
-def bestDephasing (l₀ d : ℝ) : ℝ := max 0 (|d| - l₀)
+noncomputable def bestDephasing (l₀ d : ℝ) : ℝ := max 0 (|d| - l₀)
 
 theorem bestDephasing_nonneg (l₀ d : ℝ) : 0 ≤ bestDephasing l₀ d :=
   le_max_left _ _
@@ -223,11 +231,49 @@ theorem dephasing_optimum_iff {α β κ J d γ : ℝ}
   rw [capture_optimum_iff ha hb hk hJ h₀ hl, ← bestDephasing_add]
   constructor <;> intro h <;> linarith
 
+/-- The balance equations themselves force a constant capture when source loss
+vanishes. This does not presume the rational formula is defined at zero flow. -/
+theorem integrated_source_loss_zero {β κ J l d P Q U V : ℝ}
+    (h : IntegratedBalance 0 β J l d P Q U V) (hb : 0 < β) :
+    κ * Q = κ / β := by
+  have hs : 2 * J * V = 1 := by simpa using h.source
+  have hq : β * Q = 1 := h.target.trans hs
+  have hQ : Q = 1 / β :=
+    (eq_div_iff (ne_of_gt hb)).2 (by simpa [mul_comm] using hq)
+  rw [hQ]
+  simp [mul_div_assoc]
+
+/-- For a strictly interior optimum, an explicit higher decay has the same
+capture as baseline, while the optimum strictly beats both. -/
+theorem goldilocks_exact {α β κ J l₀ d : ℝ}
+    (ha : 0 < α) (hb : 0 < β) (hk : 0 < κ) (hJ : J ≠ 0)
+    (h₀ : 0 < l₀) (hd : l₀ < |d|) :
+    |d| < d ^ 2 / l₀ ∧
+    capture α β κ (conductance J l₀ d) =
+      capture α β κ (conductance J (d ^ 2 / l₀) d) ∧
+    capture α β κ (conductance J l₀ d) <
+      capture α β κ (conductance J |d| d) := by
+  have hdpos : 0 < |d| := lt_trans h₀ hd
+  have hhigh : |d| < d ^ 2 / l₀ := by
+    apply (lt_div_iff₀ h₀).2
+    calc
+      |d| * l₀ < |d| * |d| := mul_lt_mul_of_pos_left hd hdpos
+      _ = d ^ 2 := by rw [← pow_two, sq_abs]
+  have hid : l₀ * (d ^ 2 / l₀) = d ^ 2 := by
+    rw [← mul_div_assoc]
+    exact (div_eq_iff (ne_of_gt h₀)).2 (by ring)
+  have heq := (capture_equal_iff ha hb hk hJ h₀ (lt_trans hdpos hhigh)).2 (Or.inr hid)
+  have hc := conductance_strict_optimum (d := d) hJ h₀ le_rfl
+    (by simpa [bestDecay, max_eq_right hd.le] using ne_of_lt hd)
+  rw [bestDecay, max_eq_right hd.le] at hc
+  exact ⟨hhigh, heq, capture_strict ha hb hk (conductance_pos hJ h₀).le hc⟩
+
 /-- If source loss vanishes, any positive flow gives the same capture. -/
 theorem source_loss_zero_plateau {β κ w : ℝ} (hb : 0 < β) (hw : 0 < w) :
     capture 0 β κ w = κ / β := by
   unfold capture
-  field_simp [ne_of_gt hb, ne_of_gt hw] <;> ring
+  field_simp [ne_of_gt hb, ne_of_gt hw]
+  ring
 
 /-- Resonance makes the optimum boundary dephasing. -/
 theorem resonance_boundary {l₀ : ℝ} (h₀ : 0 ≤ l₀) : bestDephasing l₀ 0 = 0 := by

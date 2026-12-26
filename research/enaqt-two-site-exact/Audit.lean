@@ -1,3 +1,5 @@
+module
+
 import QuantumEnergyTwoSite
 
 #print axioms TwoSiteTransport.conductance_pos
@@ -17,3 +19,5 @@ import QuantumEnergyTwoSite
 #print axioms TwoSiteTransport.resonance_boundary
 #print axioms TwoSiteTransport.zero_coupling_capture
 #print axioms TwoSiteTransport.interior_control
+#print axioms TwoSiteTransport.integrated_source_loss_zero
+#print axioms TwoSiteTransport.goldilocks_exact
