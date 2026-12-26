@@ -1,0 +1,56 @@
+name: Two-site physical-time Lyapunov and FTC
+on:
+  pull_request:
+    paths:
+      - 'research/enaqt-two-site-exact/QuantumEnergyTwoSiteODE.lean'
+      - 'research/enaqt-two-site-exact/ODEAudit.lean'
+      - '.github/workflows/enaqt-two-site-ode.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: research/enaqt-two-site-exact
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact checkout and source scan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          sha256sum QuantumEnergyTwoSite.lean QuantumEnergyTwoSiteODE.lean ODEAudit.lean lake-manifest.json
+          if grep -nE '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe)\b' *.lean; then exit 1; fi
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Pinned dependency cache and exact build
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 56a005855ea17e0b0958f73ec801ae140b0a1679
+          lake build QuantumEnergyTwoSiteODE
+      - name: Warning-fatal source, targeted replay and axiom audits
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true QuantumEnergyTwoSite.lean
+          lake env lean -DwarningAsError=true QuantumEnergyTwoSiteODE.lean
+          lake env lean -DwarningAsError=true ODEAudit.lean | tee "$RUNNER_TEMP/ode-audit.log"
+          lake env leanchecker QuantumEnergyTwoSite
+          lake env leanchecker QuantumEnergyTwoSiteODE
+          python3 - "$RUNNER_TEMP/ode-audit.log" <<'PY'
+          import re,sys
+          s=open(sys.argv[1]).read()
+          names=["energy_derivative","energySlope_bound","energy_decay","component_envelope","integrable_and_limit_of_envelope","integrate_linear_row","integrated_balance_of_dynamics","ode_sink_formula","ode_dephasing_optimum_iff","decoupled_example"]
+          for n in names:
+              p=re.search(r"'TwoSiteTransport\."+n+r"' (?:depends on axioms: \[([^]]*)\]|does not depend on any axioms)",s)
+              assert p,n
+              assert set(x.strip() for x in (p.group(1) or '').split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}, (n,p.group(1))
+          print('PASS: all ten named ODE theorem axiom audits')
+          PY
+      - name: Fresh full import-closure kernel replay
+        run: lake env leanchecker --fresh QuantumEnergyTwoSiteODE

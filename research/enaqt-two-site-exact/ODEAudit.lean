@@ -1,0 +1,14 @@
+module
+
+import QuantumEnergyTwoSiteODE
+
+#print axioms TwoSiteTransport.energy_derivative
+#print axioms TwoSiteTransport.energySlope_bound
+#print axioms TwoSiteTransport.energy_decay
+#print axioms TwoSiteTransport.component_envelope
+#print axioms TwoSiteTransport.integrable_and_limit_of_envelope
+#print axioms TwoSiteTransport.integrate_linear_row
+#print axioms TwoSiteTransport.integrated_balance_of_dynamics
+#print axioms TwoSiteTransport.ode_sink_formula
+#print axioms TwoSiteTransport.ode_dephasing_optimum_iff
+#print axioms TwoSiteTransport.decoupled_example
