@@ -48,8 +48,10 @@ theorem energy_derivative {α β J l d : ℝ} {p q u v : ℝ → ℝ} {t : ℝ}
   have hv := h.imagCoherence.pow 2
   have hh := (hp.add hq).add ((hu.add hv).const_mul (2 : ℝ))
   convert hh using 1
-  norm_num [energySlope]
-  ring
+  · funext x
+    rfl
+  · norm_num [energySlope]
+    ring
 
 /-- Coercivity of the energy slope. No population positivity is assumed:
 the estimate controls arbitrary real solutions of the stated ODE. -/
@@ -176,11 +178,11 @@ theorem integrate_linear_row {f p q u v : ℝ → ℝ} {a b c e : ℝ}
   have hvi := hv.const_mul e
   have H := integral_Ioi_of_hasDerivAt_of_tendsto' hd
     (((hpi.add hqi).add hui).add hvi) hlim
-  rw [integral_add ((hpi.add hqi).add hui) hvi,
-      integral_add (hpi.add hqi) hui, integral_add hpi hqi,
-      integral_const_mul, integral_const_mul, integral_const_mul, integral_const_mul,
-      zero_sub] at H
-  exact H
+  have h₁ := integral_add hpi hqi
+  have h₂ := integral_add (hpi.add hqi) hui
+  have h₃ := integral_add ((hpi.add hqi).add hui) hvi
+  simp only [Pi.add_apply, integral_const_mul] at h₁ h₂ h₃
+  linarith only [H, h₁, h₂, h₃]
 
 /-- Discharge the integrated-balance premises directly from actual time
 derivatives and source initial data; the exponential Lyapunov estimate proves
